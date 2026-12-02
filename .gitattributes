@@ -4,3 +4,6 @@
 *.json text eol=lf
 *.go text eol=lf
 *.md text eol=lf
+*.png binary
+*.zip binary
+*.4DZ binary

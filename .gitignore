@@ -1,6 +1,25 @@
+# Compiled binaries & build outputs
 /4d-openapi
 /4d-openapi.exe
 *.exe
 *.test
+__pycache__/
+*.pyc
+build/
 dist/
+cli/target/
+cli/build/
+/cli/openapi
+/cli/openapi.exe
+component/*/DerivedData/
+component/*/Project/DerivedData/
+component/*/Libraries/lib4d-*
+userPreferences.*/
+component/*/Data/
+component/*/Logs/
+component/*/Resources/bin/
 .DS_Store
+.tools/
+.initialize-*/
+tooling/compiler/Project/DerivedData/
+tooling/compiler/Project/Sources/catalog.4DCatalog
