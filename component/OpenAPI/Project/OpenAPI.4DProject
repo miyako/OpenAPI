@@ -1,4 +1,5 @@
 {
   "$comment": "The project file serves as an anchor to locate other project files",
-  "compatibilityVersion": 2060
+  "compatibilityVersion": 2100,
+  "tokenizedText": false
 }

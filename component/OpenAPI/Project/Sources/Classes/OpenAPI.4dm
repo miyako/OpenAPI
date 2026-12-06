@@ -17,8 +17,10 @@ Function inspect($project : Variant)->$result : Object
 	If ((Value type($targetProject)=Is undefined) | ($targetProject=Null))
 		$targetProject:=Folder(fk database folder; *)
 	Else
-		If ((Value type($targetProject)=Is text) & (String($targetProject)=""))
-			$targetProject:=Folder(fk database folder; *)
+		If (Value type($targetProject)=Is text)
+			If ($targetProject="")
+				$targetProject:=Folder(fk database folder; *)
+			End if
 		End if
 	End if
 	$args:=New collection("inspect"; "--project"; $targetProject; "--protocol")
@@ -37,8 +39,10 @@ Function generate($options : Object)->$result : Object
 	If ((Value type($proj)=Is undefined) | ($proj=Null))
 		$proj:=Folder(fk database folder; *)
 	Else
-		If ((Value type($proj)=Is text) & (String($proj)=""))
-			$proj:=Folder(fk database folder; *)
+		If (Value type($proj)=Is text)
+			If ($proj="")
+				$proj:=Folder(fk database folder; *)
+			End if
 		End if
 	End if
 	$args.push("--project"; $proj)
