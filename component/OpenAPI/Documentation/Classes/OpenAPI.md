@@ -11,7 +11,7 @@ pass `"Windows-x64"`. Other target values return `unsupported_architecture`.
 
 | Method | Result |
 | --- | --- |
-| `version() : Object` | Returns `{protocol:1,version:"1.1.3"}` in `result.value` |
+| `version() : Object` | Returns `{protocol:1,version:"1.1.4"}` in `result.value` |
 | `probe(text : Text) : Object` | Quoting/UTF-8 round-trip probe returning `{protocol:1,text}` |
 | `inspect(project : Variant) : Object` | Extracts 4D project IR metadata (defaults to host database folder) |
 | `generate(options : Object) : Object` | Generates deterministic OpenAPI 3.1 YAML/JSON specification |
@@ -24,7 +24,7 @@ All synchronous methods close stdin immediately, run with a 30-second timeout,
 and return `{ok:true, stdout:Text, stderr:Text, exitCode:0, value:Object}` on
 success or `{ok:false, error:{code, message{, details}}}` on failure.
 
-For `version`, the CLI emits `{"protocol":1,"version":"1.1.3"}`.
+For `version`, the CLI emits `{"protocol":1,"version":"1.1.4"}`.
 
 ## Asynchronous Documentation & Mock Server
 
