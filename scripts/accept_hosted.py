@@ -3,12 +3,10 @@
 import argparse
 from datetime import datetime, timezone
 import json
-import os
 from pathlib import Path
 import platform
 import subprocess
 import sys
-import time
 
 from build_provenance import commit, sha256, verify
 from ci_config import ROOT, TARGETS, assemble, load_config, require_tool4d_host, tool4d_version
@@ -37,86 +35,6 @@ def accept(root, repository, tool4d, tag=None, require_apple_signing=False):
 
     def save():
         output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-
-    def root_watch(label):
-        target = root / "workflow-contract.json"
-        try:
-            info = os.lstat(target)
-            report.setdefault("root_watch", {})[label] = {
-                "mode": oct(info.st_mode), "size": info.st_size,
-                "mtime_ns": info.st_mtime_ns, "nlink": info.st_nlink}
-        except OSError as watch_error:
-            report.setdefault("root_watch", {})[label] = "unreachable: " + repr(watch_error)
-        save()
-
-    def traced(action):
-        """Debug helper: capture the macOS filesystem trace of one step.
-
-        Temporary instrumentation to identify an external process deleting
-        root files during the hosted acceptance window; remove once resolved.
-        """
-        trace = root / "build/fs-usage.txt"
-        import threading
-
-        state = {"vanished": None}
-        target = root / "workflow-contract.json"
-
-        def watchdog():
-            while state["vanished"] is None:
-                if not target.exists():
-                    state["vanished"] = time.time()
-                    try:
-                        state["ps"] = subprocess.run(
-                            ["ps", "-ef"], capture_output=True, text=True, timeout=10).stdout
-                    except (OSError, subprocess.SubprocessError) as ps_error:
-                        state["ps"] = "ps failed: " + repr(ps_error)
-                    return
-                time.sleep(0.005)
-
-        watcher = threading.Thread(target=watchdog, daemon=True)
-        watcher.start()
-        try:
-            handle = trace.open("wb")
-        except OSError:
-            handle = None
-        tracer = None
-        if handle is not None:
-            try:
-                subprocess.run(["sudo", "-n", "mdutil", "-a", "-i", "off"],
-                               capture_output=True, timeout=30)
-                tracer = subprocess.Popen(["sudo", "-n", "fs_usage", "-w", "-b", "65536",
-                                           "-f", "filesys"],
-                                          stdout=handle, stderr=subprocess.DEVNULL)
-            except (OSError, subprocess.SubprocessError):
-                handle.close()
-                handle = None
-        if tracer is not None:
-            time.sleep(0.5)
-            if tracer.poll() is not None:
-                tracer.terminate()
-                tracer.wait(timeout=10)
-                handle.close()
-                tracer = None
-                handle = None
-
-        def run():
-            try:
-                return action()
-            finally:
-                if tracer is not None:
-                    tracer.terminate()
-                    try:
-                        tracer.wait(timeout=10)
-                    except subprocess.TimeoutExpired:
-                        tracer.kill()
-                        tracer.wait(timeout=10)
-                    handle.close()
-                watcher.join(timeout=15)
-                if state["vanished"] is not None:
-                    (root / "build/watchdog.json").write_text(json.dumps(
-                        {key: state[key] for key in ("vanished", "ps")}, indent=2) + "\n",
-                        encoding="utf-8")
-        return run
 
     def step(name, action):
         report["steps"][name] = {"status": "failed", "reason": "step did not complete"}
@@ -149,14 +67,11 @@ def accept(root, repository, tool4d, tag=None, require_apple_signing=False):
         step("compile", lambda: compile_component(root, tool))
         archive = step("package", lambda: package(
             root, repository=repository, tag=tag or config["version"]))
-        root_watch("after_package")
         assets = [archive]
         if require_apple_signing:
             unsigned_hash = sha256(archive)
-            root_watch("before_unsigned")
-            unsigned = step("unsigned_compiled_host", traced(lambda: test_4d(
-                root, tool, unpack_for_test(root, archive))))
-            root_watch("after_unsigned")
+            unsigned = step("unsigned_compiled_host", lambda: test_4d(
+                root, tool, unpack_for_test(root, archive)))
             (output.parent / "unsigned-compiled-host-status.json").write_text(
                 json.dumps(unsigned, indent=2) + "\n")
             if sha256(archive) != unsigned_hash:
@@ -168,15 +83,8 @@ def accept(root, repository, tool4d, tag=None, require_apple_signing=False):
                 helper = root / "scripts/sign_release.py"
                 if not helper.is_file() or helper.is_symlink():
                     raise ValueError("Apple signing requires the verified scripts/sign_release.py helper")
-                completed = subprocess.run([sys.executable, str(helper), "sign", "--root", str(root),
-                                            "--require-apple-signing"], cwd=root, check=False,
-                                           capture_output=True, text=True, timeout=1800)
-                (root / "build/sign-output.txt").write_text(
-                    "returncode: " + str(completed.returncode) + "\n--- stdout ---\n"
-                    + completed.stdout + "\n--- stderr ---\n" + completed.stderr + "\n",
-                    encoding="utf-8")
-                if completed.returncode != 0:
-                    completed.check_returncode()
+                subprocess.run([sys.executable, str(helper), "sign", "--root", str(root),
+                                "--require-apple-signing"], cwd=root, check=True)
                 validate_compile(root, root / "component" / config["repository"], config["repository"])
                 for suffix in (".dmg", "-signing.json"):
                     asset = archive.parent / (config["repository"] + suffix)
@@ -184,9 +92,7 @@ def accept(root, repository, tool4d, tag=None, require_apple_signing=False):
                         raise ValueError("signing did not produce a regular nonempty asset: " + asset.name)
                     assets.append(asset)
 
-            root_watch("before_signing")
-            step("signing", traced(sign))
-            root_watch("after_signing")
+            step("signing", sign)
         for asset in assets:
             if (not asset.is_file() or asset.stat().st_size == 0
                     or any(path.is_symlink() for path in (asset, *asset.parents))):
@@ -215,7 +121,6 @@ def accept(root, repository, tool4d, tag=None, require_apple_signing=False):
         evidence.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         return report
     except (ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError) as error:
-        root_watch("on_failure")
         report.update(result="failed", finished=False, error=str(error))
         save()
         raise

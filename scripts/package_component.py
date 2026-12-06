@@ -104,11 +104,7 @@ def validate_compile(root, component, repository):
             for relative, sha in sorted(recorded.items()):
                 path = root / relative
                 if not path.is_file():
-                    try:
-                        detail = "lstat " + oct(os.lstat(path).st_mode)
-                    except OSError as lstat_error:
-                        detail = "lstat " + repr(lstat_error)
-                    changed.append("removed: " + relative + " (" + detail + ")")
+                    changed.append("removed: " + relative)
                 elif hashlib.sha256(path.read_bytes()).hexdigest() != sha:
                     changed.append("modified: " + relative)
             for relative in input_file_hashes(root):

@@ -328,6 +328,10 @@ def prepare_payload(root, scratch, config, unsigned):
     mirror.mkdir()
     for name in ("template.json", "package.json", "LICENSE"):
         shutil.copy2(root / name, mirror / name)
+    for name in ("workflow-contract.json", "support-components.json"):
+        contract = root / name
+        if contract.exists():
+            shutil.copy2(contract, mirror / contract.name)
     component = root / "component" / config["repository"]
     if component.is_symlink() or component.parent.is_symlink():
         raise SigningError("component directories must not be symlinks")
@@ -602,9 +606,7 @@ def main(argv=None):
             sign_release(args.root, require_apple_signing=args.require_apple_signing)
     except (ValueError, OSError, TypeError, KeyError, zipfile.BadZipFile) as error:
         secrets = {name: os.environ.get(name, "") for name in SECRET_NAMES}
-        import traceback
         print("Apple release signing failed: " + redact(str(error), secrets), file=sys.stderr)
-        print(redact(traceback.format_exc(), secrets), file=sys.stderr)  # temporary debug
         return 1
     return 0
 
