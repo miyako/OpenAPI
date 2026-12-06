@@ -357,10 +357,15 @@ func runGenerate(args []string, stdout, stderr io.Writer) int {
 	}
 
 	if cfg.Strict && col.HasIncomplete() {
+		detail := "spec contains unverified or inferred items"
+		for _, d := range col.Incomplete() {
+			detail += fmt.Sprintf("; [%s] %s", d.Code, d.Message)
+		}
 		if *proto {
-			writeProtocolError(stderr, "strict_incomplete", "strict mode failure: spec contains unverified or inferred items")
+			writeProtocolError(stderr, "strict_incomplete", detail)
 			return ExitInvalidArgs
 		}
+		fmt.Fprintf(stderr, "strict mode failure: %s\n", detail)
 		col.PrintFormatted(stderr)
 		return ExitStrictIncomplete
 	}

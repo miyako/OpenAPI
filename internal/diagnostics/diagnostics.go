@@ -112,14 +112,21 @@ func (c *Collector) HasErrors() bool {
 
 // HasIncomplete returns true if any item has unknown or unverified confidence.
 func (c *Collector) HasIncomplete() bool {
+	return len(c.Incomplete()) > 0
+}
+
+// Incomplete returns the diagnostics that strict mode considers incomplete:
+// unknown-confidence items and warnings.
+func (c *Collector) Incomplete() []Diagnostic {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	var out []Diagnostic
 	for _, d := range c.diagnostics {
 		if d.Confidence == ConfidenceUnknown || d.Severity == SeverityWarning {
-			return true
+			out = append(out, d)
 		}
 	}
-	return false
+	return out
 }
 
 // PrintFormatted prints diagnostics to an output writer (e.g. stderr).
