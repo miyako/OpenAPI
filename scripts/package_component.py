@@ -7,6 +7,7 @@ are excluded. Both ZIP levels are deterministic and require verified compilation
 """
 import argparse
 import io
+import hashlib
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -17,7 +18,7 @@ import struct
 import zipfile
 
 from ci_config import ROOT, load_config
-from compile_component import input_digest, output_digest
+from compile_component import input_digest, input_file_hashes, output_digest
 
 
 COMPILE_TARGETS = {"x86_64_generic", "arm64_macOS_lib"}
@@ -97,6 +98,20 @@ def validate_compile(root, component, repository):
     if candidate.resolve() != project.resolve():
         raise ValueError("compile marker project does not match configured project")
     if status.get("input_sha256") != input_digest(root):
+        recorded = status.get("input_files")
+        if isinstance(recorded, dict):
+            changed = []
+            for relative, sha in sorted(recorded.items()):
+                path = root / relative
+                if not path.is_file():
+                    changed.append("removed: " + relative)
+                elif hashlib.sha256(path.read_bytes()).hexdigest() != sha:
+                    changed.append("modified: " + relative)
+            for relative in input_file_hashes(root):
+                if relative not in recorded:
+                    changed.append("added: " + relative)
+            raise ValueError("compile marker input_sha256 does not match current component inputs; recompile ("
+                             + ("; ".join(changed) if changed else "identical file list, digest differs") + ")")
         raise ValueError("compile marker input_sha256 does not match current component inputs; recompile")
     if not project.is_file():
         raise ValueError("configured .4DProject is missing")
