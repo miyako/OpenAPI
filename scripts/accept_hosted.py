@@ -56,32 +56,66 @@ def accept(root, repository, tool4d, tag=None, require_apple_signing=False):
         root files during the hosted acceptance window; remove once resolved.
         """
         trace = root / "build/fs-usage.txt"
+        import threading
+
+        state = {"vanished": None}
+        target = root / "workflow-contract.json"
+
+        def watchdog():
+            while state["vanished"] is None:
+                if not target.exists():
+                    state["vanished"] = time.time()
+                    try:
+                        state["ps"] = subprocess.run(
+                            ["ps", "-ef"], capture_output=True, text=True, timeout=10).stdout
+                    except (OSError, subprocess.SubprocessError) as ps_error:
+                        state["ps"] = "ps failed: " + repr(ps_error)
+                    return
+                time.sleep(0.005)
+
+        watcher = threading.Thread(target=watchdog, daemon=True)
+        watcher.start()
         try:
             handle = trace.open("wb")
         except OSError:
-            return action
-        try:
-            tracer = subprocess.Popen(["sudo", "-n", "fs_usage", "-w", "-f", "filesys"],
-                                      stdout=handle, stderr=subprocess.DEVNULL)
-        except (OSError, subprocess.SubprocessError):
-            handle.close()
-            return action
-        time.sleep(0.5)
-        if tracer.poll() is not None:
-            handle.close()
-            return action
+            handle = None
+        tracer = None
+        if handle is not None:
+            try:
+                subprocess.run(["sudo", "-n", "mdutil", "-a", "-i", "off"],
+                               capture_output=True, timeout=30)
+                tracer = subprocess.Popen(["sudo", "-n", "fs_usage", "-w", "-b", "65536",
+                                           "-f", "filesys"],
+                                          stdout=handle, stderr=subprocess.DEVNULL)
+            except (OSError, subprocess.SubprocessError):
+                handle.close()
+                handle = None
+        if tracer is not None:
+            time.sleep(0.5)
+            if tracer.poll() is not None:
+                tracer.terminate()
+                tracer.wait(timeout=10)
+                handle.close()
+                tracer = None
+                handle = None
 
         def run():
             try:
                 return action()
             finally:
-                tracer.terminate()
-                try:
-                    tracer.wait(timeout=10)
-                except subprocess.TimeoutExpired:
-                    tracer.kill()
-                    tracer.wait(timeout=10)
-                handle.close()
+                if tracer is not None:
+                    tracer.terminate()
+                    try:
+                        tracer.wait(timeout=10)
+                    except subprocess.TimeoutExpired:
+                        tracer.kill()
+                        tracer.wait(timeout=10)
+                    handle.close()
+                watcher.join(timeout=15)
+                if state["vanished"] is not None:
+                    (root / "build/watchdog.json").write_text(json.dumps(
+                        {key: state[key] for key in ("vanished", "ps")}, indent=2) + "\n",
+                        encoding="utf-8")
         return run
 
     def step(name, action):
@@ -134,8 +168,15 @@ def accept(root, repository, tool4d, tag=None, require_apple_signing=False):
                 helper = root / "scripts/sign_release.py"
                 if not helper.is_file() or helper.is_symlink():
                     raise ValueError("Apple signing requires the verified scripts/sign_release.py helper")
-                subprocess.run([sys.executable, str(helper), "sign", "--root", str(root),
-                                "--require-apple-signing"], cwd=root, check=True)
+                completed = subprocess.run([sys.executable, str(helper), "sign", "--root", str(root),
+                                            "--require-apple-signing"], cwd=root, check=False,
+                                           capture_output=True, text=True, timeout=1800)
+                (root / "build/sign-output.txt").write_text(
+                    "returncode: " + str(completed.returncode) + "\n--- stdout ---\n"
+                    + completed.stdout + "\n--- stderr ---\n" + completed.stderr + "\n",
+                    encoding="utf-8")
+                if completed.returncode != 0:
+                    completed.check_returncode()
                 validate_compile(root, root / "component" / config["repository"], config["repository"])
                 for suffix in (".dmg", "-signing.json"):
                     asset = archive.parent / (config["repository"] + suffix)

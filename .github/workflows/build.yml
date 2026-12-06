@@ -127,6 +127,8 @@ jobs:
             build/compiled-host-status.json
             build/host-status.json
             build/fs-usage.txt
+            build/watchdog.json
+            build/sign-output.txt
           if-no-files-found: warn
           retention-days: 30
 

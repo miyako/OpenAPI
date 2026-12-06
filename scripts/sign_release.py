@@ -602,7 +602,9 @@ def main(argv=None):
             sign_release(args.root, require_apple_signing=args.require_apple_signing)
     except (ValueError, OSError, TypeError, KeyError, zipfile.BadZipFile) as error:
         secrets = {name: os.environ.get(name, "") for name in SECRET_NAMES}
+        import traceback
         print("Apple release signing failed: " + redact(str(error), secrets), file=sys.stderr)
+        print(redact(traceback.format_exc(), secrets), file=sys.stderr)  # temporary debug
         return 1
     return 0
 
