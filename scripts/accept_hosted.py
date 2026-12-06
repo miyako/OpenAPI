@@ -3,10 +3,12 @@
 import argparse
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import platform
 import subprocess
 import sys
+import time
 
 from build_provenance import commit, sha256, verify
 from ci_config import ROOT, TARGETS, assemble, load_config, require_tool4d_host, tool4d_version
@@ -35,6 +37,52 @@ def accept(root, repository, tool4d, tag=None, require_apple_signing=False):
 
     def save():
         output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    def root_watch(label):
+        target = root / "workflow-contract.json"
+        try:
+            info = os.lstat(target)
+            report.setdefault("root_watch", {})[label] = {
+                "mode": oct(info.st_mode), "size": info.st_size,
+                "mtime_ns": info.st_mtime_ns, "nlink": info.st_nlink}
+        except OSError as watch_error:
+            report.setdefault("root_watch", {})[label] = "unreachable: " + repr(watch_error)
+        save()
+
+    def traced(action):
+        """Debug helper: capture the macOS filesystem trace of one step.
+
+        Temporary instrumentation to identify an external process deleting
+        root files during the hosted acceptance window; remove once resolved.
+        """
+        trace = root / "build/fs-usage.txt"
+        try:
+            handle = trace.open("wb")
+        except OSError:
+            return action
+        try:
+            tracer = subprocess.Popen(["sudo", "-n", "fs_usage", "-w", "-f", "filesys"],
+                                      stdout=handle, stderr=subprocess.DEVNULL)
+        except (OSError, subprocess.SubprocessError):
+            handle.close()
+            return action
+        time.sleep(0.5)
+        if tracer.poll() is not None:
+            handle.close()
+            return action
+
+        def run():
+            try:
+                return action()
+            finally:
+                tracer.terminate()
+                try:
+                    tracer.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    tracer.kill()
+                    tracer.wait(timeout=10)
+                handle.close()
+        return run
 
     def step(name, action):
         report["steps"][name] = {"status": "failed", "reason": "step did not complete"}
@@ -67,11 +115,14 @@ def accept(root, repository, tool4d, tag=None, require_apple_signing=False):
         step("compile", lambda: compile_component(root, tool))
         archive = step("package", lambda: package(
             root, repository=repository, tag=tag or config["version"]))
+        root_watch("after_package")
         assets = [archive]
         if require_apple_signing:
             unsigned_hash = sha256(archive)
-            unsigned = step("unsigned_compiled_host", lambda: test_4d(
-                root, tool, unpack_for_test(root, archive)))
+            root_watch("before_unsigned")
+            unsigned = step("unsigned_compiled_host", traced(lambda: test_4d(
+                root, tool, unpack_for_test(root, archive))))
+            root_watch("after_unsigned")
             (output.parent / "unsigned-compiled-host-status.json").write_text(
                 json.dumps(unsigned, indent=2) + "\n")
             if sha256(archive) != unsigned_hash:

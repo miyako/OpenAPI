@@ -126,6 +126,7 @@ jobs:
             build/unsigned-compiled-host-status.json
             build/compiled-host-status.json
             build/host-status.json
+            build/fs-usage.txt
           if-no-files-found: warn
           retention-days: 30
 
