@@ -143,7 +143,9 @@ def accept(root, repository, tool4d, tag=None, require_apple_signing=False):
                         raise ValueError("signing did not produce a regular nonempty asset: " + asset.name)
                     assets.append(asset)
 
-            step("signing", sign)
+            root_watch("before_signing")
+            step("signing", traced(sign))
+            root_watch("after_signing")
         for asset in assets:
             if (not asset.is_file() or asset.stat().st_size == 0
                     or any(path.is_symlink() for path in (asset, *asset.parents))):
@@ -172,6 +174,7 @@ def accept(root, repository, tool4d, tag=None, require_apple_signing=False):
         evidence.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         return report
     except (ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError) as error:
+        root_watch("on_failure")
         report.update(result="failed", finished=False, error=str(error))
         save()
         raise
