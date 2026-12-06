@@ -119,12 +119,18 @@ func MapIRToOpenAPI(inputIR *ir.IR, cfg *config.Config, col *diagnostics.Collect
 	// 4. Apply Overlays if specified
 	if cfg != nil && cfg.Overlay != "" {
 		overlayPath := cfg.Overlay
-		if !strings.HasPrefix(overlayPath, "/") && inputIR.Project.Path != "" {
+		if !filepath.IsAbs(overlayPath) && inputIR.Project.Path != "" {
 			// Resolve relative to project directory
 			projDir := inputIR.Project.Path
 			if strings.HasSuffix(strings.ToLower(projDir), ".4dproject") {
-				projDir = strings.TrimSuffix(projDir, "/Project/"+inputIR.Project.Name+".4DProject")
-				projDir = strings.TrimSuffix(projDir, "/"+inputIR.Project.Name+".4DProject")
+				// The project file may sit in a "Project" folder; strip it
+				// with filepath so this works with Windows separators too.
+				parent := filepath.Dir(projDir)
+				if strings.EqualFold(filepath.Base(parent), "Project") {
+					projDir = filepath.Dir(parent)
+				} else {
+					projDir = parent
+				}
 			}
 			candidate := overlayPath
 			if _, err := os.Stat(candidate); err != nil {
