@@ -46,33 +46,35 @@ class OpenAPICLI(unittest.TestCase):
                 self.assertEqual(json.loads(result.stdout)["text"], value)
                 self.assertEqual(result.stderr, b"")
 
+    def run_cli(self, *args, timeout=15):
+        result = subprocess.run([str(self.binary), *args],
+                                capture_output=True, timeout=timeout)
+        self.assertEqual(
+            result.returncode, 0,
+            f"exit {result.returncode} for {args}\n"
+            f"stdout: {result.stdout.decode(errors='replace')}\n"
+            f"stderr: {result.stderr.decode(errors='replace')}")
+        return result
+
     def test_inspect_generate_validate_export_protocol(self):
         demo = ROOT / "examples/demo-project"
         with tempfile.TemporaryDirectory(prefix="openapi-proto-") as tmp:
             spec = Path(tmp) / "openapi.json"
-            inspect_res = subprocess.run(
-                [str(self.binary), "inspect", "--project", str(demo), "--protocol"],
-                check=True, capture_output=True, timeout=15)
+            inspect_res = self.run_cli("inspect", "--project", str(demo), "--protocol")
             inspect_json = json.loads(inspect_res.stdout)
             self.assertEqual(inspect_json["protocol"], 1)
             self.assertIsInstance(inspect_json["project"], dict)
 
-            gen_res = subprocess.run(
-                [str(self.binary), "generate", "--project", str(demo),
-                 "--output", str(spec), "--format", "json", "--protocol"],
-                check=True, capture_output=True, timeout=15)
+            gen_res = self.run_cli("generate", "--project", str(demo),
+                                   "--output", str(spec), "--format", "json", "--protocol")
             self.assertTrue(spec.exists())
             self.assertGreater(len(json.loads(gen_res.stdout)["spec"]), 0)
 
-            val_res = subprocess.run(
-                [str(self.binary), "validate", "--file", str(spec), "--protocol"],
-                check=True, capture_output=True, timeout=15)
+            val_res = self.run_cli("validate", "--file", str(spec), "--protocol")
             self.assertTrue(json.loads(val_res.stdout)["valid"])
 
-            exp_res = subprocess.run(
-                [str(self.binary), "export", "--file", str(spec),
-                 "--target", "typescript", "--protocol"],
-                check=True, capture_output=True, timeout=15)
+            exp_res = self.run_cli("export", "--file", str(spec),
+                                   "--target", "typescript", "--protocol")
             self.assertIn("interface Company", json.loads(exp_res.stdout)["code"])
 
     def test_eof_shuts_down(self):
