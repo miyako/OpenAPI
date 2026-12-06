@@ -34,15 +34,15 @@ func NewServer(listenAddr string, spec *openapi.OpenAPISpec) *Server {
 	}
 }
 
-// Start runs the mock HTTP server.
-func (s *Server) Start() error {
+// Handler returns the HTTP handler for the mock 4D REST server.
+func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]string{
 			"status":  "mock-ok",
-			"version": "1.0.0",
+			"version": "1.1.0",
 		})
 	})
 
@@ -60,6 +60,13 @@ func (s *Server) Start() error {
 
 	// Generic ORDA REST handler
 	mux.HandleFunc("/rest/", s.handleREST)
+
+	return mux
+}
+
+// Start runs the mock HTTP server.
+func (s *Server) Start() error {
+	mux := s.Handler()
 
 	listener, err := net.Listen("tcp", s.ListenAddr)
 	if err != nil {

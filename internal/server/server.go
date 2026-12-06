@@ -84,15 +84,15 @@ func NewServer(cfg Config) (*Server, error) {
 	}, nil
 }
 
-// Start runs the HTTP server and blocks until context is cancelled or SIGINT/SIGTERM is received.
-func (s *Server) Start() error {
+// Handler returns the HTTP handler for the documentation server endpoints.
+func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]string{
 			"status":  "ok",
-			"version": "1.0.0",
+			"version": "1.1.0",
 		})
 	})
 
@@ -118,6 +118,13 @@ func (s *Server) Start() error {
 		}
 		http.NotFound(w, r)
 	}))
+
+	return mux
+}
+
+// Start runs the HTTP server and blocks until context is cancelled or SIGINT/SIGTERM is received.
+func (s *Server) Start() error {
+	mux := s.Handler()
 
 	listener, err := net.Listen("tcp", s.ListenAddr)
 	if err != nil {
