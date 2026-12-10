@@ -1,0 +1,517 @@
+{
+	"_method_": {},
+	"cs.OpenAPI": {
+		"_CLI": {
+			"new()": {
+				"Syntax": "**.new**( *executableName* : Text; *target* : Text )",
+				"Params": [
+					[
+						"executableName",
+						"Text",
+						"->"
+					],
+					[
+						"target",
+						"Text",
+						"->"
+					]
+				],
+				"Summary": ""
+			}
+		},
+		"OpenAPI": {
+			"new()": {
+				"Syntax": "**.new**( *target* : Text )",
+				"Params": [
+					[
+						"target",
+						"Text",
+						"->"
+					]
+				],
+				"Summary": ""
+			}
+		},
+		"_OpenAPIAgent": {
+			"new()": {
+				"Syntax": "**.new**( *target* : Text; *options* : Object; *state* : Object; *event* : Object; *facade* : Object )",
+				"Params": [
+					[
+						"target",
+						"Text",
+						"->"
+					],
+					[
+						"options",
+						"Object",
+						"->"
+					],
+					[
+						"state",
+						"Object",
+						"->"
+					],
+					[
+						"event",
+						"Object",
+						"->"
+					],
+					[
+						"facade",
+						"Object",
+						"->"
+					]
+				],
+				"Summary": ""
+			}
+		}
+	},
+	"_CLI": {
+		"execute()": {
+			"Syntax": "**.execute**( *arguments* : Collection )->result : Object",
+			"Params": [
+				[
+					"arguments",
+					"Collection",
+					"->"
+				],
+				[
+					"result",
+					"Object",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"resolve()": {
+			"Syntax": "**.resolve**()->result : Object",
+			"Params": [
+				[
+					"result",
+					"Object",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"get compiled()": {
+			"Syntax": "**.get compiled**()->compiled : Boolean",
+			"Params": [
+				[
+					"compiled",
+					"Boolean",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"target": {
+			"Syntax": "target : Text"
+		},
+		"executableName": {
+			"Syntax": "executableName : Text"
+		}
+	},
+	"OpenAPI": {
+		"export()": {
+			"Syntax": "**.export**( *options* : Object )->result : Object",
+			"Params": [
+				[
+					"options",
+					"Object",
+					"->"
+				],
+				[
+					"result",
+					"Object",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"init()": {
+			"Syntax": "**.init**( *project* : Variant )->result : Object",
+			"Params": [
+				[
+					"project",
+					"Variant",
+					"->"
+				],
+				[
+					"result",
+					"Object",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"validate()": {
+			"Syntax": "**.validate**( *file* : Variant; *strict* : Boolean )->result : Object",
+			"Params": [
+				[
+					"file",
+					"Variant",
+					"->"
+				],
+				[
+					"strict",
+					"Boolean",
+					"->"
+				],
+				[
+					"result",
+					"Object",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"inspect()": {
+			"Syntax": "**.inspect**( *project* : Variant )->result : Object",
+			"Params": [
+				[
+					"project",
+					"Variant",
+					"->"
+				],
+				[
+					"result",
+					"Object",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"terminate()": {
+			"Syntax": "**.terminate**()->terminated : Boolean",
+			"Params": [
+				[
+					"terminated",
+					"Boolean",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"start()": {
+			"Syntax": "**.start**( *options* : Object; *event* : Object )->state : Object",
+			"Params": [
+				[
+					"options",
+					"Object",
+					"->"
+				],
+				[
+					"event",
+					"Object",
+					"->"
+				],
+				[
+					"state",
+					"Object",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"probe()": {
+			"Syntax": "**.probe**( *text* : Text )->result : Object",
+			"Params": [
+				[
+					"text",
+					"Text",
+					"->"
+				],
+				[
+					"result",
+					"Object",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"stop()": {
+			"Syntax": "**.stop**()",
+			"Params": [],
+			"Summary": ""
+		},
+		"diff()": {
+			"Syntax": "**.diff**( *oldFile* : Variant; *newFile* : Variant; *strict* : Boolean )->result : Object",
+			"Params": [
+				[
+					"oldFile",
+					"Variant",
+					"->"
+				],
+				[
+					"newFile",
+					"Variant",
+					"->"
+				],
+				[
+					"strict",
+					"Boolean",
+					"->"
+				],
+				[
+					"result",
+					"Object",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"generate()": {
+			"Syntax": "**.generate**( *options* : Object )->result : Object",
+			"Params": [
+				[
+					"options",
+					"Object",
+					"->"
+				],
+				[
+					"result",
+					"Object",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"version()": {
+			"Syntax": "**.version**()->result : Object",
+			"Params": [
+				[
+					"result",
+					"Object",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"state": {
+			"Syntax": "state : Object"
+		}
+	},
+	"_Process": {
+		"execute()": {
+			"Syntax": "**.execute**( *file* : 4D.File; *arguments* : Collection )->result : Object",
+			"Params": [
+				[
+					"file",
+					"4D.File",
+					"->"
+				],
+				[
+					"arguments",
+					"Collection",
+					"->"
+				],
+				[
+					"result",
+					"Object",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"quote()": {
+			"Syntax": "**.quote**( *argument* : Text )->quoted : Text",
+			"Params": [
+				[
+					"argument",
+					"Text",
+					"->"
+				],
+				[
+					"quoted",
+					"Text",
+					"<-"
+				]
+			],
+			"Summary": ""
+		}
+	},
+	"_OpenAPIAgent": {
+		"finish()": {
+			"Syntax": "**.finish**()",
+			"Params": [],
+			"Summary": ""
+		},
+		"force()": {
+			"Syntax": "**.force**()",
+			"Params": [],
+			"Summary": ""
+		},
+		"stop()": {
+			"Syntax": "**.stop**()",
+			"Params": [],
+			"Summary": ""
+		},
+		"fail()": {
+			"Syntax": "**.fail**( *message* : Text )",
+			"Params": [
+				[
+					"message",
+					"Text",
+					"->"
+				]
+			],
+			"Summary": ""
+		},
+		"onData()": {
+			"Syntax": "**.onData**( *worker* : 4D.SystemWorker; *event* : Object )",
+			"Params": [
+				[
+					"worker",
+					"4D.SystemWorker",
+					"->"
+				],
+				[
+					"event",
+					"Object",
+					"->"
+				]
+			],
+			"Summary": ""
+		},
+		"onTerminate()": {
+			"Syntax": "**.onTerminate**( *worker* : 4D.SystemWorker; *event* : Object )",
+			"Params": [
+				[
+					"worker",
+					"4D.SystemWorker",
+					"->"
+				],
+				[
+					"event",
+					"Object",
+					"->"
+				]
+			],
+			"Summary": ""
+		},
+		"onError()": {
+			"Syntax": "**.onError**( *worker* : 4D.SystemWorker; *event* : Object )",
+			"Params": [
+				[
+					"worker",
+					"4D.SystemWorker",
+					"->"
+				],
+				[
+					"event",
+					"Object",
+					"->"
+				]
+			],
+			"Summary": ""
+		},
+		"launch()": {
+			"Syntax": "**.launch**()",
+			"Params": [],
+			"Summary": ""
+		},
+		"get hideWindow()": {
+			"Syntax": "**.get hideWindow**()->value : Boolean",
+			"Params": [
+				[
+					"value",
+					"Boolean",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"get encoding()": {
+			"Syntax": "**.get encoding**()->value : Text",
+			"Params": [
+				[
+					"value",
+					"Text",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"get dataType()": {
+			"Syntax": "**.get dataType**()->value : Text",
+			"Params": [
+				[
+					"value",
+					"Text",
+					"<-"
+				]
+			],
+			"Summary": ""
+		},
+		"onDataError()": {
+			"Syntax": "**.onDataError**( *worker* : 4D.SystemWorker; *event* : Object )",
+			"Params": [
+				[
+					"worker",
+					"4D.SystemWorker",
+					"->"
+				],
+				[
+					"event",
+					"Object",
+					"->"
+				]
+			],
+			"Summary": ""
+		},
+		"notify()": {
+			"Syntax": "**.notify**( *kind* : Text )",
+			"Params": [
+				[
+					"kind",
+					"Text",
+					"->"
+				]
+			],
+			"Summary": ""
+		},
+		"finalized": {
+			"Syntax": "finalized : Boolean"
+		},
+		"closing": {
+			"Syntax": "closing : Boolean"
+		},
+		"facade": {
+			"Syntax": "facade : Object"
+		},
+		"buffer": {
+			"Syntax": "buffer : Text"
+		},
+		"target": {
+			"Syntax": "target : Text"
+		},
+		"diagnostic": {
+			"Syntax": "diagnostic : Text"
+		},
+		"ready": {
+			"Syntax": "ready : Boolean"
+		},
+		"event": {
+			"Syntax": "event : Object"
+		},
+		"state": {
+			"Syntax": "state : Object"
+		},
+		"options": {
+			"Syntax": "options : Object"
+		},
+		"command": {
+			"Syntax": "command : Text"
+		},
+		"currentDirectory": {
+			"Syntax": "currentDirectory : 4D.Folder"
+		},
+		"epoch": {
+			"Syntax": "epoch : Text"
+		},
+		"worker": {
+			"Syntax": "worker : 4D.SystemWorker"
+		}
+	}
+}
