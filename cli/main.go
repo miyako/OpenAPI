@@ -32,7 +32,7 @@ import (
 	"github.com/miyako/OpenAPI/internal/validation"
 )
 
-const version = "1.1.5"
+const version = "1.1.6"
 
 // Exit codes
 const (
