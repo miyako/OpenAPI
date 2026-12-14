@@ -183,6 +183,15 @@ def package_cli_assets(root, config, revision, archive, evidence, apple_signing)
         binary = executable.read_bytes()
         entries = [(basename + "/" + name, content, mode)
                    for name, content, mode in [(executable.name, binary, 0o755), *licenses]]
+        if target == "windows-x64":
+            # A centrally signed Windows binary travels with its recorded
+            # evidence; an unsigned build ships without one.
+            windows_evidence = executable.with_name(executable.name + ".signing-evidence.json")
+            if windows_evidence.exists() or windows_evidence.is_symlink():
+                if windows_evidence.is_symlink() or not windows_evidence.is_file():
+                    raise ValueError("Windows signing evidence must be a regular file")
+                entries.append((basename + "/" + windows_evidence.name,
+                                windows_evidence.read_bytes(), 0o644))
         with path.open("xb") as destination:
             write_zip(destination, entries)
         directories = {parent.as_posix() + "/" for name, _, _ in entries
@@ -241,7 +250,9 @@ def publish(root, repository, tag, revision, apple_signing=False, *, create_tag=
             "their hash manifest binds the unchanged binaries to that accepted component ZIP and evidence. "
             "CLI ZIPs are not stapled containers; when signing is enabled, the macOS binary retains its "
             "accepted Developer ID signature and the component DMG remains the notarized/stapled container. "
-            "Windows Authenticode is not implemented.")
+            "The Windows binary is Authenticode-signed in the hosted Build workflow through the pinned "
+            "central signing service (miyako/4d-windows-signing); the component ZIP and the Windows CLI "
+            "archive carry the evidence binding that signed binary to its recorded unsigned build.")
     subprocess.run(["gh", "release", "create", tag, *(str(path) for path in assets),
                     "--repo", repository, "--verify-tag", "--title", tag, "--notes", notes],
                    cwd=root, check=True)

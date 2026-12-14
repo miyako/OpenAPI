@@ -142,6 +142,32 @@ class WorkflowTests(unittest.TestCase):
             ("bump-version", lambda d: d["jobs"]["bump"]["steps"].append({"run": "python scripts/build_cli.py"})),
             ("ci", lambda d: d["jobs"]["configuration"]["steps"].append({"run": "gh secret set NAME"})),
             ("ci", lambda d: d["jobs"]["configuration"]["steps"].append({"run": "gh release create 1.0.0"})),
+            ("build", lambda d: d["jobs"]["sign-windows"].update(
+                uses="miyako/4d-windows-signing/.github/workflows/sign-windows.yml"
+                     "@845f6be0e752fafe56e6e869b361bfc028e52ace")),
+            ("build", lambda d: d["jobs"]["sign-windows"]["with"].update(
+                unsigned_artifact_id="${{ needs.native.outputs.artifact-id }}")),
+            ("build", lambda d: d["jobs"]["sign-windows"].update(
+                permissions={"contents": "read", "actions": "read"})),
+            ("build", lambda d: d["jobs"]["stage-windows"]["steps"][2].pop("id")),
+            ("build", lambda d: d["jobs"]["stage-windows"]["steps"][2]["with"].update(name="windows-unsigned")),
+            ("build", lambda d: d["jobs"]["stage-windows"]["steps"][2]["with"].update(retention_days=7)),
+            ("build", lambda d: d["jobs"]["stage-windows"]["steps"][2]["with"].update(compression_level=9)),
+            ("build", lambda d: d["jobs"]["stage-windows"]["steps"][2]["with"].pop("compression-level")),
+            ("build", lambda d: d["jobs"]["stage-windows"]["steps"][2]["with"].update(
+                path="build/windows-x64")),
+            ("build", lambda d: d["jobs"]["stage-windows"].update(outputs={"artifact-id": "x"})),
+            ("build", lambda d: d["jobs"]["compile"].update(needs=["preflight", "native"])),
+            ("build", lambda d: d["jobs"]["compile"]["steps"].__setitem__(
+                [index for index, step in enumerate(d["jobs"]["compile"]["steps"])
+                 if "verify_signed_windows_artifact" in step.get("run", "")][0],
+                {"run": "echo skipped"})),
+            ("build", lambda d: d["jobs"]["compile"]["steps"].__setitem__(
+                [index for index, step in enumerate(d["jobs"]["compile"]["steps"])
+                 if "signed/openapi.exe" in step.get("run", "")][0],
+                {"run": "echo skipped"})),
+            ("build", lambda d: d["jobs"]["compile"]["steps"].append(
+                {"run": "python scripts/verify_signed_windows_artifact.py build/windows-signed"})),
         ]
         original = {name: (self.root / ".github/workflows" / (name + ".yml")).read_text()
                     for name in ("ci", "build", "bump-version")}

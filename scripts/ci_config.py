@@ -114,6 +114,17 @@ def assemble(root=ROOT):
     mac.chmod(0o755)
     shutil.copyfile(inputs[2], windows)
     windows.chmod(0o755)
+    # Carry the central Windows Authenticode evidence beside the signed
+    # executable; drop a stale copy when assembling an unsigned build.
+    evidence_input = inputs[2].with_name(inputs[2].name + ".signing-evidence.json")
+    evidence_output = windows.with_name(windows.name + ".signing-evidence.json")
+    if evidence_input.exists() or evidence_input.is_symlink():
+        if evidence_input.is_symlink() or not evidence_input.is_file():
+            raise ValueError("Windows signing evidence must be a regular file")
+        shutil.copyfile(evidence_input, evidence_output)
+        evidence_output.chmod(0o644)
+    elif evidence_output.exists():
+        evidence_output.unlink()
     from generate_icons import generate as copy_icons
     copy_icons(root)  # logo.png/logo.svg from assets/ into the same Resources folder
     return destination

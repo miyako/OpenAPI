@@ -384,6 +384,13 @@ Each executable is accompanied by `build/<target>/build-manifest.json`, binding
 CLI source/config/package inputs, Git commit and binary SHA256. Native CI uploads
 the manifest with the executable. Assembly refuses missing, stale, modified or
 mixed-source manifests; a plausible filename/header alone is not provenance.
+A Windows executable may additionally carry a
+`build/windows-x64/openapi.exe.signing-evidence.json` file written by the hosted
+Build workflow's central signing stage: it binds the shipped signed binary to the
+manifest-recorded unsigned build (original/signed SHA256, commit, signature
+validity and timestamp). Assembly, packaging and standalone Windows CLI archives
+carry that evidence beside the signed executable; an unsigned build ships without
+one and keeps the manifest-only binding.
 When the component lives inside a larger worktree (monorepo), the manifest's
 commit is the enclosing repository's HEAD, resolved by walking up to the Git
 toplevel; the release SHA checks in the scripts use the same resolution.
@@ -940,7 +947,19 @@ binds all final asset hashes, refusing changes during host testing. Stable
 outputs are `dist/<repository>.zip`, `.dmg`, `-signing.json` and
 `.acceptance.json`; the latter contains distinct source/compiler/unsigned-host/
 signing/final-host evidence. Signing timestamps and notarization are not
-bit-for-bit reproducibility promises. Windows Authenticode is not implemented.
+bit-for-bit reproducibility promises. Windows Authenticode is implemented
+separately from Apple signing: the hosted Build workflow stages only the
+manifest-recorded `openapi.exe`, signs it through the pinned central reusable
+workflow `miyako/4d-windows-signing/.github/workflows/sign-windows.yml`
+(github_actions permissions `contents: read`, `actions: read`, `id-token: write`
+with OIDC — no Windows signing secret is stored in this repository), and the
+compile job verifies the exact returned artifact and evidence with
+`scripts/verify_signed_windows_artifact.py` before component acceptance consumes
+the signed binary. The central service allowlists repositories by OIDC subject;
+a destination that is not enrolled in its signing policy fails the Build workflow
+closed (staging succeeds, signing rejects the call) until its owner completes the
+central enrollment. Apple signing policy never triggers or waives this Windows
+path, and the canary-free design blocks compile/publish whenever signing fails.
 Never claim a template fixture was Apple-signed using another destination's
 credentials or that a successful CLI/notary check proves native Intel/Windows
 4D loading or Dependency manager installation.

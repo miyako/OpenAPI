@@ -13,6 +13,13 @@ SECRETS = {
     "KEYCHAIN_PASSWORD", "NOTARYTOOL_APPLE_ID", "NOTARYTOOL_TEAM_ID",
     "NOTARYTOOL_PASSWORD", "CODESIGN_APPLE_ID",
 }
+CENTRAL_WINDOWS_SIGNER = (
+    "miyako/4d-windows-signing/.github/workflows/sign-windows.yml"
+    "@64b109de5473650452815bffe045dc2006abfaf4"
+)
+UNSIGNED_WINDOWS_UPLOAD = (
+    "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"  # v4.6.2
+)
 COMMANDS = {
     "workflow_contract.py": "python scripts/workflow_contract.py",
     "generate_icons.py": "python scripts/generate_icons.py",
@@ -191,9 +198,17 @@ def validate(root=ROOT):
     expected_jobs = {
         "ci": {"configuration": None, "native": "configuration", "assembly": ["configuration", "native"]},
         "bump-version": {"bump": None},
-        "build": {"preflight": None, "native": "preflight", "compile": ["preflight", "native"],
+        "build": {"preflight": None, "native": "preflight", "stage-windows": "native",
+                  "sign-windows": "stage-windows", "compile": ["preflight", "native", "sign-windows"],
                   "publish": ["preflight", "compile"]},
         "icons": {"regenerate": None},
+    }
+    job_permissions = {
+        ("bump-version", "bump"): {"contents": "write"},
+        ("build", "publish"): {"contents": "write"},
+        ("icons", "regenerate"): {"contents": "write"},
+        ("build", "stage-windows"): {"contents": "read"},
+        ("build", "sign-windows"): {"contents": "read", "actions": "read", "id-token": "write"},
     }
     for name, document in documents.items():
         require(document.get("permissions") == {"contents": "read"}, "default contents permission must be read")
@@ -210,9 +225,8 @@ def validate(root=ROOT):
         require(set(jobs) == set(expected_jobs[name]), "unsupported job graph: " + name)
         for job_name, job in jobs.items():
             require(job.get("needs") == expected_jobs[name][job_name], "missing mandatory job dependency")
-            permissions = ({"contents": "write"} if (name, job_name) in {
-                ("bump-version", "bump"), ("build", "publish"), ("icons", "regenerate")} else None)
-            require(job.get("permissions") == permissions, "unexpected job write permission")
+            require(job.get("permissions") == job_permissions.get((name, job_name)),
+                    "unexpected job permission")
             require(name == "ci" or "if" not in job, "release jobs cannot bypass acceptance")
             require("continue-on-error" not in job, "job failure bypass prohibited")
             for step in job.get("steps", []):
@@ -229,6 +243,43 @@ def validate(root=ROOT):
             and native.get("with") == {"source_sha": "${{ needs.preflight.outputs.source_sha }}", "release_call": True},
             "Build must reuse CI at the dispatch SHA without duplicate host acceptance")
 
+    # Central Windows Authenticode signing: stage the manifest-recorded
+    # executable, sign it through the pinned service, and verify the exact
+    # returned artifact before component acceptance consumes it.
+    stage = build["jobs"]["stage-windows"]
+    sign = build["jobs"]["sign-windows"]
+    require(stage.get("runs-on") == "ubuntu-24.04"
+            and stage.get("outputs") == {
+                "artifact-id": "${{ steps.unsigned.outputs.artifact-id }}",
+                "artifact-digest": "${{ steps.unsigned.outputs.artifact-digest }}"},
+            "Windows staging must expose the unsigned upload identity")
+    require("steps" not in sign
+            and sign.get("uses") == CENTRAL_WINDOWS_SIGNER
+            and sign.get("with") == {
+                "unsigned-artifact-id": "${{ needs.stage-windows.outputs.artifact-id }}",
+                "unsigned-artifact-digest": "${{ needs.stage-windows.outputs.artifact-digest }}"},
+            "Windows signing must be the pinned central reusable workflow fed by staged outputs")
+    downloads = [step for step in stage["steps"]
+                 if str(step.get("uses", "")).startswith("actions/download-artifact@")]
+    uploads = [step for step in stage["steps"]
+               if str(step.get("uses", "")).startswith("actions/upload-artifact@")]
+    require(len(downloads) == 1 and downloads[0].get("with", {}).get("name") == "cli-windows-x64"
+            and len(uploads) == 1 and uploads[0].get("id") == "unsigned"
+            and uploads[0].get("uses") == UNSIGNED_WINDOWS_UPLOAD
+            and uploads[0].get("with") == {
+                "name": "windows-unsigned-${{ github.run_id }}-${{ github.run_attempt }}",
+                "path": "unsigned",
+                "if-no-files-found": "error",
+                "retention-days": 1,
+                "compression-level": 0}
+            and not any(str(step.get("uses", "")).startswith("actions/checkout")
+                        for step in stage["steps"]),
+            "Windows staging may only forward the recorded executable artifact")
+    require(any("openapi.exe" in step.get("run", "") and "build-manifest.json" in step.get("run", "")
+                for step in stage["steps"]),
+            "Windows staging must select the manifest-recorded executable only")
+    compile_job = build["jobs"]["compile"]
+
     def command(job, needle, condition=None):
         steps = job["steps"]
         matches = [(index, step) for index, step in enumerate(steps) if needle in step.get("run", "")]
@@ -237,6 +288,22 @@ def validate(root=ROOT):
         if needle in COMMANDS:
             invocation(matches[0][1], COMMANDS[needle], needle)
         return matches[0]
+
+    verification = command(compile_job, "scripts/verify_signed_windows_artifact.py")[1]
+    require(verification.get("env") == {
+                "GH_TOKEN": "${{ github.token }}",
+                "SIGNED_ARTIFACT_ID": "${{ needs.sign-windows.outputs.signed-artifact-id }}",
+                "SIGNED_ARTIFACT_DIGEST": "${{ needs.sign-windows.outputs.signed-artifact-digest }}",
+                "UNSIGNED_ARTIFACT_ID": "${{ needs.stage-windows.outputs.artifact-id }}",
+                "UNSIGNED_ARTIFACT_DIGEST": "${{ needs.stage-windows.outputs.artifact-digest }}"},
+            "central signing verification must bind both artifact digests")
+    require(shell_tokens(verification["run"]) == shell_tokens(
+                "python scripts/verify_signed_windows_artifact.py build/windows-signed"),
+            "central signing verification must consume the downloaded artifact")
+    staged = [step for step in compile_job["steps"] if "signed/openapi.exe" in step.get("run", "")]
+    require(len(staged) == 1 and "build/windows-x64/openapi.exe" in staged[0].get("run", "")
+            and "openapi.exe.signing-evidence.json" in staged[0].get("run", ""),
+            "component acceptance must consume the verified signed Windows executable and evidence")
 
     version = build["jobs"]["preflight"]
     guard = version["steps"][0]
