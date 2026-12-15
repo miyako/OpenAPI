@@ -199,7 +199,7 @@ def validate(root=ROOT):
         "ci": {"configuration": None, "native": "configuration", "assembly": ["configuration", "native"]},
         "bump-version": {"bump": None},
         "build": {"preflight": None, "native": "preflight", "stage-windows": "native",
-                  "sign-windows": "stage-windows", "compile": ["preflight", "native", "sign-windows"],
+                  "sign-windows": "stage-windows", "compile": ["preflight", "native", "stage-windows", "sign-windows"],
                   "publish": ["preflight", "compile"]},
         "icons": {"regenerate": None},
     }

@@ -98,7 +98,7 @@ jobs:
       unsigned-artifact-digest: ${{ needs.stage-windows.outputs.artifact-digest }}
 
   compile:
-    needs: [preflight, native, sign-windows]
+    needs: [preflight, native, stage-windows, sign-windows]
     runs-on: macos-15
     env:
       FOURD_ENABLED: ${{ vars.FOURD_ENABLED }}
