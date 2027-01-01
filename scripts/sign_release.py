@@ -326,7 +326,7 @@ def prepare_payload(root, scratch, config, unsigned):
     """Reproduce the unsigned artifact to bind every archive byte to compilation."""
     mirror = scratch / "inputs"
     mirror.mkdir()
-    for name in ("template.json", "package.json", "LICENSE"):
+    for name in ("template.json", "package.json", "LICENSE", "Info.plist"):
         shutil.copy2(root / name, mirror / name)
     for name in ("workflow-contract.json", "support-components.json"):
         contract = root / name
@@ -519,8 +519,10 @@ def sign_release(root=ROOT, env=None, *, require_apple_signing=False):
         try:
             payload, staged = prepare_payload(root, scratch, config, unsigned)
             before = snapshot(staged)
-            mac = staged / "Resources/bin/macOS" / config["cli"]
-            libraries = [path for path in sorted((staged / "Libraries").rglob("*"))
+            contents = staged / "Contents"
+            resource_root = contents if contents.is_dir() else staged
+            mac = resource_root / "Resources/bin/macOS" / config["cli"]
+            libraries = [path for path in sorted((resource_root / "Libraries").rglob("*"))
                          if path.is_file()]
             signed = [mac]
             for path in libraries:
