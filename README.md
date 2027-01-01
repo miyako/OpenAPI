@@ -68,7 +68,7 @@ $state:=$openapi.start(\
 
 | Invocation | Result |
 | --- | --- |
-| `openapi --version` | `{"protocol":1,"version":"1.1.11"}` + LF |
+| `openapi --version` | `{"protocol":1,"version":"21.0.0"}` + LF |
 | `openapi probe --text "literal"` | `{"protocol":1,"text":"literal"}` + LF |
 | `openapi inspect --project <dir> --protocol` | `{"protocol":1,"project":{...}}` + LF |
 | `openapi generate --project <dir> --protocol` | `{"protocol":1,"spec":"..."}` + LF |
@@ -186,3 +186,23 @@ For detailed flags and exit codes, see [CLI Reference](docs/cli-reference.md).
 ## License
 
 MIT License. See [LICENSE](LICENSE) for details.
+
+
+## Component package layout and releases
+
+The authoritative component version is stored in the root `Info.plist` and is
+synchronized with `package.json`, `template.json`, CLI metadata, documentation
+and host contracts. Release archives contain `<repository>.4dbase/Contents/`
+with `Contents/Info.plist` and the component resources under `Contents/`.
+
+For tool4d 20.8 host acceptance only, `scripts/test_4d.py` stages a temporary
+exact-byte runtime view with the archived `.4DZ`, `Resources`, and `Libraries`
+adjacent to one another. This view is test-only and is never substituted for the
+strict `Contents/`-based release ZIP.
+
+Run **Build** on `main` with the optional semantic `mode` input (patch is the
+default). One dispatch bumps and synchronizes the plist and other version
+surfaces, commits the prepared source, validates that exact commit, and uses
+the bumped version as the prefix-free tag. The former standalone version-bump
+workflow is no longer used. Existing tags, releases and signing policy entries
+are not rewritten.

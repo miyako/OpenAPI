@@ -44,10 +44,10 @@ def verify_signing_proof(root, config, revision, compile_input, unsigned_hash, a
                    or entry.get("verified") is not True for entry in signed)):
         raise ValueError("signing proof requires verified CLI and native Libraries")
     paths = [entry["path"] for entry in signed]
-    cli = "Resources/bin/macOS/" + config["cli"]
+    cli = "Contents/Resources/bin/macOS/" + config["cli"]
     if (len(set(paths)) != len(paths)
-            or not {cli, "Libraries/lib4d-arm64.dylib"} <= set(paths)
-            or any(path != cli and (not path.startswith("Libraries/")
+            or not {cli, "Contents/Libraries/lib4d-arm64.dylib"} <= set(paths)
+            or any(path != cli and (not path.startswith("Contents/Libraries/")
                    or any(token in ("", ".", "..") for token in path.split("/"))
                    or "\\" in path or ":" in path) for path in paths)):
         raise ValueError("signing proof paths must identify the configured CLI and native Libraries")
@@ -159,7 +159,7 @@ def package_cli_assets(root, config, revision, archive, evidence, apple_signing)
     license_file = root / "LICENSE"
     if not license_file.is_file() or any(path.is_symlink() for path in (license_file, *license_file.parents)):
         raise ValueError("standalone CLI requires the regular project LICENSE")
-    notices = unpacked / "Resources/licenses"
+    notices = unpacked / "Contents/Resources/licenses"
     required = RUNTIME_NOTICES.get(config["language"])
     if required and not (notices / required).is_file():
         raise ValueError("standalone CLI is missing its bundled runtime notice")
