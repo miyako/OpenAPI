@@ -68,7 +68,7 @@ $state:=$openapi.start(\
 
 | Invocation | Result |
 | --- | --- |
-| `openapi --version` | `{"protocol":1,"version":"21.0.1"}` + LF |
+| `openapi --version` | `{"protocol":1,"version":"21.0.0"}` + LF |
 | `openapi probe --text "literal"` | `{"protocol":1,"text":"literal"}` + LF |
 | `openapi inspect --project <dir> --protocol` | `{"protocol":1,"project":{...}}` + LF |
 | `openapi generate --project <dir> --protocol` | `{"protocol":1,"spec":"..."}` + LF |
