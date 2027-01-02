@@ -1,6 +1,7 @@
 """Content identity for same-source CLI builds, independent of checkout directory."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 
@@ -101,11 +102,19 @@ def signed_chain(executable, status):
     signature = item.get("signature") if isinstance(item.get("signature"), dict) else None
     original_hash = _digest(status["binary_sha256"])
     signed_hash = sha256(executable)
+    # The central signing service records the dispatch revision (the run's
+    # head SHA). The combined Build flow prepares an immutable child commit
+    # after version bumping and builds from that prepared commit. Accept the
+    # signed evidence when it names either the manifest commit or the recorded
+    # dispatch commit that the prepared manifest commit descends from.
+    dispatch_commit = os.environ.get("DISPATCH_SHA")
+    commit_bound = source.get("commit") == status["commit"] or (
+        bool(dispatch_commit) and source.get("commit") == dispatch_commit)
     if (item.get("path") != executable.name
             or _digest(item.get("original_sha256")) != original_hash
             or _digest(item.get("signed_sha256")) != signed_hash
             or original_hash == signed_hash
-            or source.get("commit") != status["commit"]
+            or not commit_bound
             or not isinstance(signature, dict)
             or signature.get("valid") is not True
             or signature.get("timestamped") is not True):

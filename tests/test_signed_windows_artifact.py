@@ -299,6 +299,20 @@ class ProvenanceChainTests(unittest.TestCase):
         self.assertEqual(chain["files"][0]["path"], "openapi.exe")
         verify(self.root, "windows-x64", self.executable)
 
+    def test_dispatch_commit_is_accepted_when_recorded(self):
+        signed = synthetic_pe(b"signed!!")
+        self.signed_hash = hashlib.sha256(signed).hexdigest()
+        dispatch = "d" * 40
+        document = self.evidence(signed_hash=self.signed_hash)
+        document["source"]["commit"] = dispatch
+        self.write_evidence(document)
+        self.executable.write_bytes(signed)
+        with patch.dict(os.environ, {"DISPATCH_SHA": dispatch}):
+            self.assertIsNotNone(signed_chain(self.executable, self.manifest))
+        with patch.dict(os.environ, {"DISPATCH_SHA": "e" * 40}):
+            with self.assertRaises(ValueError):
+                signed_chain(self.executable, self.manifest)
+
     def test_evidence_sha256_prefixes_are_accepted(self):
         self.apply_shipment()
         document = self.evidence(signed_hash=self.signed_hash)
